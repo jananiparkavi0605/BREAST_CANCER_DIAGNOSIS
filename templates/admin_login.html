@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+</head>
+<body>
+  <div class="topbar">
+    <div class="icon">🔐</div>
+    <h1>Admin Panel</h1>
+    <p>Breast Cancer Detection System</p>
+  </div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2>Admin Login</h2>
+      <p class="auth-sub">Restricted access — administrators only</p>
+      {% if error %}<div class="auth-error">{{ error }}</div>{% endif %}
+      <form method="POST" action="/admin/login">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" placeholder="Admin username" required autofocus/>
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Admin password" required/>
+        <button type="submit" class="auth-btn">Sign In</button>
+      </form>
+      <p class="auth-link"><a href="/login">← Back to user login</a></p>
+    </div>
+  </div>
+</body>
+</html>

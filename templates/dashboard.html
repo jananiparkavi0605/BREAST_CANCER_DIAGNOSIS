@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en" id="html-root">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Dashboard – Breast Cancer Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div class="icon">🩺</div>
+    <h1>Breast Cancer Detection</h1>
+    <p>AI-powered medical image analysis</p>
+    <button class="dark-toggle" id="darkToggle" onclick="toggleDark()" title="Toggle dark mode"></button>
+  </div>
+
+  <div class="navbar">
+    <a href="/">🔬 Analyze</a>
+    <a href="/dashboard" class="active">📊 Dashboard</a>
+    <a href="/history">🗂️ History</a>
+    <a href="/performance">📈 Performance</a>
+    <a href="/profile">👤 {{ username }}</a>
+    <a href="/logout" class="nav-logout" onclick="return confirm('Are you sure you want to logout?')">Logout</a>
+  </div>
+
+  <div class="container" style="grid-template-columns:1fr;">
+    <!-- Stat cards -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:4px;">
+      <div class="stat-card">
+        <div class="stat-icon">🧪</div>
+        <div class="stat-val">{{ total }}</div>
+        <div class="stat-label">Total Analyses</div>
+      </div>
+      <div class="stat-card malignant-card">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-val">{{ malignant }}</div>
+        <div class="stat-label">Malignant</div>
+      </div>
+      <div class="stat-card benign-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-val">{{ benign }}</div>
+        <div class="stat-label">Benign</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📷</div>
+        <div class="stat-val">{{ us_count + hs_count }}</div>
+        <div class="stat-label">Images Processed</div>
+      </div>
+    </div>
+
+    <!-- Charts row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+      <div class="card">
+        <h3>🔵 Prediction Split</h3>
+        {% if total == 0 %}
+          <p class="muted-msg">No data yet.</p>
+        {% else %}
+          <canvas id="pieChart" height="220"></canvas>
+        {% endif %}
+      </div>
+      <div class="card">
+        <h3>📷 Modality Usage</h3>
+        {% if total == 0 %}
+          <p class="muted-msg">No data yet.</p>
+        {% else %}
+          <canvas id="modalityChart" height="220"></canvas>
+        {% endif %}
+      </div>
+      <div class="card">
+        <h3>📋 Summary</h3>
+        <div class="summary-row"><span>Ultrasound scans</span><strong>{{ us_count }}</strong></div>
+        <div class="summary-row"><span>Histopathology scans</span><strong>{{ hs_count }}</strong></div>
+        <div class="summary-row"><span>Malignant rate</span>
+          <strong>{% if total > 0 %}{{ "%.1f"|format(malignant/total*100) }}%{% else %}—{% endif %}</strong>
+        </div>
+        <div class="summary-row"><span>Benign rate</span>
+          <strong>{% if total > 0 %}{{ "%.1f"|format(benign/total*100) }}%{% else %}—{% endif %}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent analyses -->
+    <div class="card">
+      <h3>🕐 Recent Analyses</h3>
+      {% if not recent %}
+        <p class="muted-msg">No analyses yet. <a href="/">Start analyzing</a>.</p>
+      {% else %}
+        <table class="history-table">
+          <thead><tr><th>Patient</th><th>Age</th><th>Modality</th><th>Prediction</th><th>Probability</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for r in recent %}
+            <tr>
+              <td>{{ r.name }}</td>
+              <td>{{ r.age }}</td>
+              <td>{{ r.modality }}</td>
+              <td class="{{ 'tag-m' if r.prediction == 'Malignant' else 'tag-b' }}">{{ r.prediction }}</td>
+              <td>{{ r.prob }}%</td>
+              <td>{{ r.time }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <a href="/history" style="font-size:0.85rem;color:#c0392b;text-decoration:none;margin-top:10px;display:inline-block;">View all →</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    {% if total > 0 %}
+    new Chart(document.getElementById("pieChart"), {
+      type: "doughnut",
+      data: {
+        labels: ["Malignant", "Benign"],
+        datasets: [{ data: [{{ malignant }}, {{ benign }}],
+          backgroundColor: ["#c0392b", "#276749"], borderWidth: 0 }]
+      },
+      options: { plugins: { legend: { position: "bottom" } }, cutout: "65%" }
+    });
+    new Chart(document.getElementById("modalityChart"), {
+      type: "bar",
+      data: {
+        labels: ["Ultrasound", "Histopathology"],
+        datasets: [{ label: "Scans", data: [{{ us_count }}, {{ hs_count }}],
+          backgroundColor: ["#2b6cb0", "#c0392b"], borderRadius: 8 }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+    {% endif %}
+  </script>
+</body>
+</html>

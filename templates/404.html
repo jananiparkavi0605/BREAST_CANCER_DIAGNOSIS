@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>{{ code|default(404) }} – Breast Cancer Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+</head>
+<body>
+  <div class="topbar">
+    <div class="icon">🩺</div>
+    <h1>Breast Cancer Detection</h1>
+    <p>AI-powered medical image analysis</p>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 120px);padding:40px 20px;">
+    <div style="text-align:center;max-width:480px;">
+      <div style="font-size:6rem;margin-bottom:16px;">{{ '🔍' if code|default(404)==404 else '⚠️' }}</div>
+      <div style="font-size:4rem;font-weight:800;color:#c0392b;margin-bottom:8px;">{{ code|default(404) }}</div>
+      <div style="font-size:1.3rem;font-weight:700;color:#1a202c;margin-bottom:10px;">
+        {{ message|default("Page not found") }}
+      </div>
+      <p style="color:#718096;font-size:0.95rem;margin-bottom:28px;">
+        The page you're looking for doesn't exist or you don't have permission to access it.
+      </p>
+      <a href="/" style="display:inline-block;padding:12px 28px;background:linear-gradient(135deg,#c0392b,#8e1a1a);color:white;border-radius:10px;text-decoration:none;font-weight:700;font-size:1rem;">
+        ← Go Home
+      </a>
+    </div>
+  </div>
+</body>
+</html>

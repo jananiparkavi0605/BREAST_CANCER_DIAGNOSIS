@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" id="html-root">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>{{ patient_name }} – Patient Profile</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div class="icon">🩺</div>
+    <h1>Breast Cancer Detection</h1>
+    <p>AI-powered medical image analysis</p>
+    <button class="dark-toggle" id="darkToggle" onclick="toggleDark()" title="Toggle dark mode"></button>
+  </div>
+
+  <div class="navbar">
+    <a href="/">🔬 Analyze</a>
+    <a href="/dashboard">📊 Dashboard</a>
+    <a href="/history" class="active">🗂️ History</a>
+    <a href="/performance">📈 Performance</a>
+    <a href="/profile">👤 {{ username }}</a>
+    <a href="/logout" class="nav-logout" onclick="return confirm('Are you sure you want to logout?')">Logout</a>
+  </div>
+
+  <div class="container" style="grid-template-columns:1fr;">
+
+    <!-- Patient header -->
+    <div class="card" style="display:flex;align-items:center;gap:20px;padding:20px 28px;">
+      <div style="font-size:3rem;">👤</div>
+      <div>
+        <div style="font-size:1.4rem;font-weight:800;color:#1a202c;">{{ patient_name }}</div>
+        <div style="color:#718096;font-size:0.9rem;margin-top:2px;">
+          Age: {{ records[0].age }} &nbsp;|&nbsp; {{ records|length }} analysis record{{ 's' if records|length != 1 }}
+        </div>
+      </div>
+      <a href="/history" style="margin-left:auto;font-size:0.88rem;color:#c0392b;text-decoration:none;">← Back to History</a>
+    </div>
+
+    <!-- Stat cards -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+      {% set malignant_count = records | selectattr('prediction','equalto','Malignant') | list | length %}
+      {% set benign_count = records|length - malignant_count %}
+      <div class="stat-card {% if malignant_count > 0 %}malignant-card{% endif %}">
+        <div class="stat-icon">🧪</div>
+        <div class="stat-val">{{ records|length }}</div>
+        <div class="stat-label">Total Analyses</div>
+      </div>
+      <div class="stat-card malignant-card">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-val">{{ malignant_count }}</div>
+        <div class="stat-label">Malignant</div>
+      </div>
+      <div class="stat-card benign-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-val">{{ benign_count }}</div>
+        <div class="stat-label">Benign</div>
+      </div>
+    </div>
+
+    <!-- Analysis timeline -->
+    <div class="card">
+      <h3>📋 Analysis Records</h3>
+      <div style="overflow-x:auto;">
+        <table class="history-table">
+          <thead>
+            <tr><th>#</th><th>Modality</th><th>Prediction</th><th>Probability</th><th>Accuracy</th><th>Date</th><th>PDF</th></tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>{{ r.modality }}</td>
+              <td class="{{ 'tag-m' if r.prediction == 'Malignant' else 'tag-b' }}">{{ r.prediction }}</td>
+              <td>{{ r.prob }}%</td>
+              <td>{{ r.accuracy }}%</td>
+              <td>{{ r.time }}</td>
+              <td><a href="/report/pdf/{{ r.id }}" class="dl-btn-sm">⬇ PDF</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Grad-CAM gallery -->
+    <div class="card">
+      <h3>🌡️ Grad-CAM History</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:8px;">
+        {% for r in records %}
+        <div style="background:#f7fafc;border-radius:12px;padding:12px;">
+          <div style="font-size:0.8rem;color:#718096;margin-bottom:6px;">{{ r.time }} — <span class="{{ 'tag-m' if r.prediction == 'Malignant' else 'tag-b' }}">{{ r.prediction }}</span></div>
+          <img src="data:image/png;base64,{{ r.gradcam }}" style="width:100%;border-radius:8px;" alt="Grad-CAM"/>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

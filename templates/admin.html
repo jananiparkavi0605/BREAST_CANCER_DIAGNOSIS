@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="topbar" style="flex-direction:row;justify-content:space-between;align-items:center;text-align:left;padding:16px 32px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span style="font-size:1.8rem;">🔐</span>
+      <div>
+        <div style="font-size:1.2rem;font-weight:700;">Admin Panel</div>
+        <div style="font-size:0.82rem;opacity:0.85;">Breast Cancer Detection System</div>
+      </div>
+    </div>
+    <a href="/logout" style="color:white;font-size:0.88rem;text-decoration:none;background:rgba(255,255,255,0.2);padding:8px 16px;border-radius:8px;">Logout</a>
+  </div>
+
+  <div class="container" style="grid-template-columns:1fr;">
+
+    <!-- Stat cards -->
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px;">
+      <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-val">{{ user_count }}</div><div class="stat-label">Users</div></div>
+      <div class="stat-card"><div class="stat-icon">🧪</div><div class="stat-val">{{ total }}</div><div class="stat-label">Total Analyses</div></div>
+      <div class="stat-card malignant-card"><div class="stat-icon">⚠️</div><div class="stat-val">{{ mal }}</div><div class="stat-label">Malignant</div></div>
+      <div class="stat-card benign-card"><div class="stat-icon">✅</div><div class="stat-val">{{ benign }}</div><div class="stat-label">Benign</div></div>
+      <div class="stat-card"><div class="stat-icon">📷</div><div class="stat-val">{{ us_count + hs_count }}</div><div class="stat-label">Images</div></div>
+    </div>
+
+    <!-- Charts -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="card">
+        <h3>🔵 Prediction Split</h3>
+        {% if total > 0 %}
+        <canvas id="pieChart" height="200"></canvas>
+        {% else %}<p class="muted-msg">No data yet.</p>{% endif %}
+      </div>
+      <div class="card">
+        <h3>📷 Modality Usage</h3>
+        {% if total > 0 %}
+        <canvas id="modalityChart" height="200"></canvas>
+        {% else %}<p class="muted-msg">No data yet.</p>{% endif %}
+      </div>
+    </div>
+
+    <!-- Users table -->
+    <div class="card">
+      <h3>👥 Registered Users</h3>
+      <table class="history-table">
+        <thead><tr><th>#</th><th>Username</th><th>Phone</th><th>Analyses</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ u.username }}</td>
+            <td>{{ u.phone or '—' }}</td>
+            <td>{{ u.records|length }}</td>
+            <td>
+              <form method="POST" action="/admin/delete_user/{{ u.id }}" onsubmit="return confirm('Delete user {{ u.username }} and all their data?')">
+                <button type="submit" style="background:#fde8e8;color:#c0392b;border:none;padding:5px 12px;border-radius:8px;cursor:pointer;font-weight:600;font-size:0.82rem;">🗑 Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Recent analyses -->
+    <div class="card">
+      <h3>🕐 Recent Analyses (last 50)</h3>
+      <div class="filter-bar" style="margin-bottom:14px;">
+        <input type="text" id="adminSearch" placeholder="🔍 Search patient or user..." oninput="filterAdmin()"/>
+        <select id="adminMod" onchange="filterAdmin()">
+          <option value="">All Modalities</option>
+          <option value="Ultrasound">Ultrasound</option>
+          <option value="Histopathology">Histopathology</option>
+        </select>
+        <select id="adminPred" onchange="filterAdmin()">
+          <option value="">All Predictions</option>
+          <option value="Malignant">Malignant</option>
+          <option value="Benign">Benign</option>
+        </select>
+        <span id="admin-count" class="muted-msg" style="font-size:0.85rem;"></span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="history-table" id="admin-table">
+          <thead><tr><th>#</th><th>User</th><th>Patient</th><th>Age</th><th>Modality</th><th>Prediction</th><th>Probability</th><th>Date</th><th>Image</th></tr></thead>
+          <tbody id="admin-body">
+            {% for r in records %}
+            <tr data-user="{{ r.user.username|lower }}" data-name="{{ r.name|lower }}" data-modality="{{ r.modality }}" data-prediction="{{ r.prediction }}">
+              <td>{{ loop.index }}</td>
+              <td>{{ r.user.username }}</td>
+              <td>{{ r.name }}</td>
+              <td>{{ r.age }}</td>
+              <td>{{ r.modality }}</td>
+              <td class="{{ 'tag-m' if r.prediction == 'Malignant' else 'tag-b' }}">{{ r.prediction }}</td>
+              <td>{{ r.prob }}%</td>
+              <td>{{ r.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+              <td>
+                {% if r.orig_img %}
+                <img src="data:image/png;base64,{{ r.orig_img }}"
+                     style="width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer;border:2px solid #e2e8f0;"
+                     onclick="showModal('data:image/png;base64,{{ r.orig_img }}', '{{ r.name }}', '{{ r.prediction }}')"
+                     title="Click to enlarge"/>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Image modal -->
+  <div id="imgModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:1000;align-items:center;justify-content:center;flex-direction:column;gap:12px;" onclick="closeModal()">
+    <div style="background:white;border-radius:16px;padding:20px;max-width:520px;width:90%;text-align:center;" onclick="event.stopPropagation()">
+      <div id="modal-title" style="font-weight:700;font-size:1rem;margin-bottom:12px;color:#1a202c;"></div>
+      <img id="modal-img" style="width:100%;border-radius:10px;" alt="Patient image"/>
+      <button onclick="closeModal()" style="margin-top:14px;padding:8px 24px;background:#c0392b;color:white;border:none;border-radius:8px;cursor:pointer;font-weight:600;">Close</button>
+    </div>
+  </div>
+
+  <script>
+    {% if total > 0 %}
+    new Chart(document.getElementById("pieChart"), {
+      type: "doughnut",
+      data: { labels: ["Malignant","Benign"],
+        datasets: [{ data: [{{ mal }},{{ benign }}], backgroundColor: ["#c0392b","#276749"], borderWidth: 0 }] },
+      options: { plugins: { legend: { position:"bottom" } }, cutout:"65%" }
+    });
+    new Chart(document.getElementById("modalityChart"), {
+      type: "bar",
+      data: { labels: ["Ultrasound","Histopathology"],
+        datasets: [{ label:"Scans", data:[{{ us_count }},{{ hs_count }}],
+          backgroundColor:["#2b6cb0","#c0392b"], borderRadius:8 }] },
+      options: { plugins:{ legend:{display:false} }, scales:{ y:{ beginAtZero:true, ticks:{stepSize:1} } } }
+    });
+    {% endif %}
+
+    function showModal(src, name, prediction) {
+      document.getElementById("modal-img").src = src;
+      document.getElementById("modal-title").textContent = name + " — " + prediction;
+      const m = document.getElementById("imgModal");
+      m.style.display = "flex";
+    }
+    function closeModal() {
+      document.getElementById("imgModal").style.display = "none";
+    }
+
+    function filterAdmin() {
+      const search = document.getElementById("adminSearch").value.toLowerCase();
+      const mod    = document.getElementById("adminMod").value;
+      const pred   = document.getElementById("adminPred").value;
+      const rows   = document.querySelectorAll("#admin-body tr");
+      let visible  = 0;
+      rows.forEach(row => {
+        const show = (!search || row.dataset.name.includes(search) || row.dataset.user.includes(search))
+                  && (!mod  || row.dataset.modality === mod)
+                  && (!pred || row.dataset.prediction === pred);
+        row.style.display = show ? "" : "none";
+        if (show) visible++;
+      });
+      document.getElementById("admin-count").textContent = `Showing ${visible} of ${rows.length}`;
+    }
+    window.addEventListener("DOMContentLoaded", () => filterAdmin());
+  </script>
+</body>
+</html>

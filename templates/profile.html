@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" id="html-root">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Profile – Breast Cancer Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+</head>
+<body>
+  <div class="topbar">
+    <div class="icon">🩺</div>
+    <h1>Breast Cancer Detection</h1>
+    <p>AI-powered medical image analysis</p>
+    <button class="dark-toggle" id="darkToggle" onclick="toggleDark()" title="Toggle dark mode">🌙</button>
+  </div>
+
+  <div class="navbar">
+    <a href="/">🔬 Analyze</a>
+    <a href="/dashboard">📊 Dashboard</a>
+    <a href="/history">🗂️ History</a>
+    <a href="/performance">📈 Performance</a>
+    <a href="/profile" class="active">👤 Profile</a>
+    <a href="/logout" class="nav-logout" onclick="return confirm('Are you sure you want to logout?')">Logout</a>
+  </div>
+
+  <div class="container" style="grid-template-columns:1fr;">
+    <div class="card" style="max-width:520px;margin:0 auto;width:100%;">
+
+      <!-- Avatar header -->
+      <div style="text-align:center;margin-bottom:24px;">
+        <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#c0392b,#8e1a1a);display:inline-flex;align-items:center;justify-content:center;font-size:2rem;color:white;margin-bottom:10px;">
+          {{ username[0].upper() }}
+        </div>
+        <div style="font-size:1.2rem;font-weight:700;color:#1a202c;">{{ username }}</div>
+        <div style="font-size:0.85rem;color:#718096;">{{ user.phone or 'No phone added' }}</div>
+      </div>
+
+      {% if error %}
+        <div class="auth-error">{{ error }}</div>
+      {% endif %}
+      {% if success %}
+        <div style="background:#e6ffed;color:#276749;border-radius:8px;padding:10px 14px;font-size:0.88rem;margin-bottom:16px;">✅ {{ success }}</div>
+      {% endif %}
+
+      <form method="POST" action="/profile">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" value="{{ user.username }}" required/>
+
+        <label for="phone">Phone Number</label>
+        <input type="tel" id="phone" name="phone" value="{{ user.phone or '' }}" placeholder="+91 98765 43210"/>
+
+        <div style="border-top:1px solid #e2e8f0;margin:20px 0 4px;"></div>
+        <p style="font-size:0.82rem;color:#718096;margin-bottom:4px;">Leave password fields blank to keep current password.</p>
+
+        <label for="password">New Password</label>
+        <input type="password" id="password" name="password" placeholder="Enter new password"
+               style="padding:13px 14px;" oninput="checkStrength(this.value)"/>
+        <div style="margin-top:6px;">
+          <div style="height:6px;border-radius:4px;background:#e2e8f0;overflow:hidden;">
+            <div id="strength-bar" style="height:100%;width:0%;border-radius:4px;transition:width 0.3s,background 0.3s;"></div>
+          </div>
+          <div id="strength-label" style="font-size:0.78rem;margin-top:4px;color:#718096;"></div>
+        </div>
+
+        <label for="password2">Confirm New Password</label>
+        <input type="password" id="password2" name="password2" placeholder="Repeat new password"
+               style="padding:13px 14px;"/>
+
+        <button type="submit" class="auth-btn" style="margin-top:20px;">Save Changes</button>
+      </form>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:0.85rem;">
+        <a href="/history" style="color:#c0392b;text-decoration:none;">🗂️ View History</a>
+        <a href="/dashboard" style="color:#2b6cb0;text-decoration:none;">📊 Dashboard</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script>
+    function checkStrength(pw) {
+      const bar = document.getElementById("strength-bar");
+      const lbl = document.getElementById("strength-label");
+      let score = 0;
+      if (pw.length >= 8)           score++;
+      if (/[A-Z]/.test(pw))         score++;
+      if (/[0-9]/.test(pw))         score++;
+      if (/[^A-Za-z0-9]/.test(pw))  score++;
+      const levels = [
+        {w:"0%",  c:"#e2e8f0", t:""},
+        {w:"25%", c:"#c0392b", t:"Weak"},
+        {w:"50%", c:"#e67e22", t:"Fair"},
+        {w:"75%", c:"#f1c40f", t:"Good"},
+        {w:"100%",c:"#276749", t:"Strong"},
+      ];
+      bar.style.width = levels[score].w;
+      bar.style.background = levels[score].c;
+      lbl.textContent = levels[score].t;
+      lbl.style.color = levels[score].c;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" id="html-root">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Breast Cancer Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="icon">🩺</div>
+    <h1>Breast Cancer Detection</h1>
+    <p>Upload a medical image to get AI prediction + Grad-CAM heatmap</p>
+    <button class="dark-toggle" id="darkToggle" onclick="toggleDark()" title="Toggle dark mode">🌙</button>
+  </div>
+
+  <div class="navbar">
+    <a href="/" class="active">🔬 Analyze</a>
+    <a href="/dashboard">📊 Dashboard</a>
+    <a href="/history">🗂️ History</a>
+    <a href="/performance">📈 Performance</a>
+    <a href="/profile">👤 {{ username }}</a>
+    <a href="/logout" class="nav-logout" onclick="return confirm('Are you sure you want to logout?')">Logout</a>
+  </div>
+
+  <div class="container">
+
+    <!-- Form Card -->
+    <div class="card">
+      <h3>🔬 Patient & Image</h3>
+      <form id="frm" enctype="multipart/form-data">
+        <label for="name">Patient Name</label>
+        <input type="text" name="name" id="name" placeholder="Enter patient name" required />
+
+        <label for="age">Age</label>
+        <input type="number" name="age" id="age" min="0" max="120" value="30" required />
+
+        <label for="modality">Modality</label>
+        <select name="modality" id="modality" required>
+          <option value="Ultrasound">Ultrasound</option>
+          <option value="Histopathology">Histopathology</option>
+        </select>
+
+        <label>Upload Image</label>
+        <label class="file-label" for="image">
+          📁 <span id="file-name">Choose image file (PNG / JPG)</span>
+        </label>
+        <input name="image" id="image" type="file" accept="image/png,image/jpeg" required />
+        <img id="preview" alt="Image preview" />
+
+        <button type="submit" id="btn">Analyze</button>
+        <p class="status" id="status"></p>
+        <p class="err" id="err"></p>
+      </form>
+    </div>
+
+    <!-- Result Card -->
+    <div class="card">
+      <h3>📊 Result</h3>
+      <div id="skeleton" style="display:none">
+        <div class="skel-line w60"></div>
+        <div class="skel-line w40"></div>
+        <div class="skel-line w80"></div>
+        <div class="skel-line w50"></div>
+        <div class="skel-line w70"></div>
+      </div>
+      <div class="result-box" id="result">No result yet. Upload an image and click Analyze.</div>
+      <div id="gauge-wrap" style="display:none;margin-top:16px;text-align:center;">
+        <canvas id="gaugeChart" width="200" height="120"></canvas>
+        <div id="gauge-label" style="font-size:0.85rem;color:#718096;margin-top:4px;"></div>
+      </div>
+      <button class="dl-btn" id="dl-btn" style="display:none" onclick="downloadReport()">⬇ Download Report</button>
+    </div>
+
+    <!-- Grad-CAM Card -->
+    <div class="card gradcam-wrap">
+      <h3>🌡️ Grad-CAM Overlay</h3>
+      <div class="placeholder-img" id="placeholder">Heatmap will appear here after analysis</div>
+      <img id="overlay" alt="Grad-CAM overlay" />
+    </div>
+
+    <!-- SHAP Card -->
+    <div class="card gradcam-wrap">
+      <h3>🔍 SHAP Explanation</h3>
+      <p class="muted-msg" style="margin-bottom:8px;font-size:0.88rem;">SHAP highlights which pixel regions most influenced the model's decision. Red = high positive impact, Blue = suppressive.</p>
+      <div class="placeholder-img" id="shap-placeholder">SHAP explanation will appear here after analysis</div>
+      <img id="shap-img" alt="SHAP explanation" style="display:none;width:100%;border-radius:12px;" />
+    </div>
+
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

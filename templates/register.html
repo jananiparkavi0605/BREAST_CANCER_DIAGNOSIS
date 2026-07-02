@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Register – Breast Cancer Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+</head>
+<body>
+  <div class="topbar">
+    <div class="icon">🩺</div>
+    <h1>Breast Cancer Detection</h1>
+    <p>AI-powered medical image analysis</p>
+  </div>
+
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2>Create account</h2>
+      <p class="auth-sub">Register to start analyzing</p>
+
+      {% if error %}
+        <div class="auth-error">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="/register">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" placeholder="Choose a username" required autofocus/>
+
+        <label for="phone">Phone Number</label>
+        <input type="tel" id="phone" name="phone" placeholder="e.g. +91 98765 43210"/>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Choose a password"
+               style="padding:13px 14px;font-size:1rem;" required oninput="checkStrength(this.value)"/>
+        <!-- Password strength bar -->
+        <div style="margin-top:6px;">
+          <div style="height:6px;border-radius:4px;background:#e2e8f0;overflow:hidden;">
+            <div id="strength-bar" style="height:100%;width:0%;border-radius:4px;transition:width 0.3s,background 0.3s;"></div>
+          </div>
+          <div id="strength-label" style="font-size:0.78rem;margin-top:4px;color:#718096;"></div>
+        </div>
+
+        <label for="password2">Confirm Password</label>
+        <input type="password" id="password2" name="password2" placeholder="Repeat password"
+               style="padding:13px 14px;font-size:1rem;" required/>
+
+        <button type="submit" class="auth-btn">Register</button>
+      </form>
+
+      <p class="auth-link">Already have an account? <a href="/login">Sign in</a></p>
+    </div>
+  </div>
+
+  <script>
+    function checkStrength(pw) {
+      const bar   = document.getElementById("strength-bar");
+      const label = document.getElementById("strength-label");
+      let score = 0;
+      if (pw.length >= 8)              score++;
+      if (/[A-Z]/.test(pw))            score++;
+      if (/[0-9]/.test(pw))            score++;
+      if (/[^A-Za-z0-9]/.test(pw))     score++;
+
+      const levels = [
+        { w: "0%",   color: "#e2e8f0", text: "" },
+        { w: "25%",  color: "#c0392b", text: "Weak" },
+        { w: "50%",  color: "#e67e22", text: "Fair" },
+        { w: "75%",  color: "#f1c40f", text: "Good" },
+        { w: "100%", color: "#276749", text: "Strong" },
+      ];
+      const l = levels[score];
+      bar.style.width      = l.w;
+      bar.style.background = l.color;
+      label.textContent    = l.text;
+      label.style.color    = l.color;
+    }
+  </script>
+</body>
+</html>
